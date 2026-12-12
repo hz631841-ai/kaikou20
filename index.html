@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F3EC">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="开口20分">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+  <title>开口20分 · 美式英语闯关</title>
+</head>
+<body>
+  <div class="studio">
+    <header class="mast">
+      <div class="brand"><img src="./icons/icon-192.png" alt="" width="42" height="42"><span>开口20分<small>美式英语闯关</small></span></div>
+      <button id="offline" class="offline" type="button" disabled aria-live="polite"><span>正在准备离线练习</span></button>
+    </header>
+    <main id="content" tabindex="-1" aria-busy="true"><p class="card">正在打开闯关地图…</p></main>
+  </div>
+  <div id="notice" class="notice" role="status"></div>
+  <nav class="tabs" aria-label="练习栏目">
+    <button type="button" data-tab="map" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><path d="M8.5 18H17a3.5 3.5 0 0 0 0-7H7a3 3 0 0 1 0-6h7m1-3v6m0-6 5 2-5 2"/></svg>
+      闯关地图
+    </button>
+    <button type="button" data-tab="sounds">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></svg>
+      音标特训
+    </button>
+    <button type="button" data-tab="review">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12M9 7h6m-6 4h4"/></svg>
+      复习与备份
+    </button>
+  </nav>
+</body>
+</html>

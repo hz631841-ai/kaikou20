@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "开口20分",
+  "short_name": "开口20分",
+  "lang": "zh-CN",
+  "description": "一天一关，用 20 分钟练美式音标、拼写、语法和段落精听。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F3EC",
+  "theme_color": "#F7F3EC",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
