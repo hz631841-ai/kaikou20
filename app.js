@@ -15,7 +15,7 @@ let state = emptyState();
 let data, words, wordsByKey, phrasesByText, sounds, sentenceGrammar, tab = 'map', view = 'home', filter = 'all', selectedSound = '', inspectedWord = null;
 const renderedSentences = new Map();
 let activeSource = '', activeRate = 1, noticeTimer, playingAttempt = 0;
-let recording = null, recordingUrl = '', recordingName = '', recordingError = '', recordingTimer, recordingStopTimer, recordingRequest = 0, recordingElapsed = 0;
+let recording = null, recordingUrl = '', recordingName = '', recordingError = '', recordingTimer, recordingStopTimer, recordingRequest = 0, recordingElapsed = 0, lastAudioReleaseAt = 0;
 let requestingMic = false, finishingRecording = false;
 const isIOS = /iP(ad|hone|od)/.test(navigator.userAgent || '') ||
   (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
@@ -122,13 +122,17 @@ function updatePlayback() {
 
 function stopAudio() {
   playingAttempt++;
+  const hadAudio = Boolean(activeSource || audio.src);
   activeSource = '';
   activeRate = 1;
   audio.pause();
   audio.defaultPlaybackRate = 1;
   audio.playbackRate = 1;
-  audio.removeAttribute('src');
-  audio.load();
+  if (hadAudio) {
+    audio.removeAttribute('src');
+    audio.load();
+    lastAudioReleaseAt = performance.now();
+  }
   updatePlayback();
 }
 
@@ -1159,13 +1163,14 @@ function refreshMic() {
 }
 
 function recordControls({ item, audio: source, phoneme }) {
-  if (requestingMic) return '<p role="status">请在浏览器里允许使用麦克风。</p>' +
+  if (requestingMic) return '<p role="status">正在准备麦克风，如弹出提示请点「允许」。</p>' +
     btn('这次先不用录音', 'cancel-record', 'btn outline');
   if (recognition) return '<p class="muted">正在收音审核，点上方按钮停止后即可录音。</p>';
   if (finishingRecording) return '<button type="button" class="btn outline stopping" disabled>✓ 已点击停止，正在生成回放…</button>';
   if (recording) return btn('<span class="rec-dot"></span>点击停止录音 · <span id="record-time">' + recordingElapsed + ' 秒</span>',
     'stop-record', 'btn recording listen');
   if (recordingUrl) return `
+    ${recordingError ? '<p class="hint" role="status">' + escape(recordingError) + '</p>' : ''}
     <p class="hint">✓ 已停止录音 · ${phoneme ? '共 ' + recordingSeconds.toFixed(1) + ' 秒，听完回放就能点下方继续' :
       '你的录音 ' + recordingSeconds.toFixed(1) + ' 秒 · 示范 ' + (item.referenceSpeechMs / 1000).toFixed(1) + ' 秒 · 听完即可点下方继续'}</p>
     <div class="actions two">${listen('听原声', source)}${listen('听我的', recordingUrl)}</div>
@@ -1322,12 +1327,14 @@ function startRecognition() {
 }
 
 function stopTracks(stream) {
-  stream?.getTracks().forEach(track => track.stop());
+  if (!stream) return;
+  stream.getTracks().forEach(track => track.stop());
+  lastAudioReleaseAt = performance.now();
 }
 
 function leaveRecording() {
   recordingRequest++;
-  requestingMic = false;
+  micPermission = requestingMic = false;
   finishingRecording = false;
   recordingElapsed = 0;
   clearInterval(recordingTimer);
@@ -1352,22 +1359,56 @@ async function startRecording() {
     return;
   }
   const request = ++recordingRequest;
+  recordingError = '';
   micPermission = requestingMic = true;
   refreshMic();
   let stream;
+  const waitMs = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const openMicOnce = () => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { name: 'TimeoutError' })), 10000);
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(
+      res => { clearTimeout(timer); resolve(res); },
+      err => { clearTimeout(timer); reject(err); }
+    );
+  });
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (request !== recordingRequest) return;
+    // iOS Safari 刚停过麦克风或刚播完音频时，硬件音频通道需 ~450ms 释放，避免第二次重录撞锁失败
+    if (isIOS && lastAudioReleaseAt) {
+      const coolLeft = 450 - (performance.now() - lastAudioReleaseAt);
+      if (coolLeft > 0) await waitMs(coolLeft);
+      if (request !== recordingRequest) return;
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        stream = await openMicOnce();
+        if (request !== recordingRequest) return;
+        const tracks = stream.getAudioTracks ? stream.getAudioTracks() : stream.getTracks();
+        const dead = tracks.length > 0 && tracks.every(t => t.readyState === 'ended');
+        if (dead && attempt === 0) {
+          stopTracks(stream);
+          stream = null;
+          await waitMs(450);
+          continue;
+        }
+        break;
+      } catch (err) {
+        if (attempt === 1 || err?.name === 'NotAllowedError' || err?.name === 'SecurityError' || request !== recordingRequest) throw err;
+        await waitMs(500);
+        if (request !== recordingRequest) return;
+      }
+    }
     let recorder;
-    for (const type of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', '']) {
+    const mimeCandidates = isIOS ? ['', 'audio/mp4'] : ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''];
+    for (const type of mimeCandidates) {
       if (type && !MediaRecorder.isTypeSupported?.(type)) continue;
       try {
         recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
         break;
       } catch (error) {
-        if (!type) throw error;
+        if (type === mimeCandidates[mimeCandidates.length - 1]) throw error;
       }
     }
+    if (!recorder) recorder = new MediaRecorder(stream);
     const chunks = [];
     const started = performance.now();
     let finalized = false;
@@ -1431,7 +1472,9 @@ async function startRecording() {
     if (request === recordingRequest) {
       recordingError = error.name === 'NotAllowedError' ?
         '麦克风没有开启。你可以听示范、改读一遍，再勾选完成。' :
-        '暂时用不了麦克风。可以再试一次，或跟着示范改读。';
+        error.name === 'TimeoutError' ?
+        '苹果麦克风响应超时，请稍等一秒再点「重录」，或上滑重启一次即可恢复。' :
+        '暂时用不了麦克风，请稍等一秒再点「重录」。';
     }
   } finally {
     if (!recording || recording.stream !== stream) stopTracks(stream);
@@ -1443,7 +1486,7 @@ async function startRecording() {
 
 function cancelRecordingRequest() {
   recordingRequest++;
-  requestingMic = false;
+  micPermission = requestingMic = false;
   recordingError = '你可以改读一遍，再勾选完成。';
 }
 
@@ -2477,7 +2520,7 @@ async function setupOffline() {
   }
   const workerApi = navigator.serviceWorker;
   workerApi.addEventListener('message', event => {
-    if (event.data?.type === 'voice12-offline' && event.data.version === 11) offlineStatus(event.data);
+    if (event.data?.type === 'voice12-offline' && event.data.version === 12) offlineStatus(event.data);
   });
   let registration;
   const askStatus = () => (registration?.installing || workerApi.controller || registration?.active)
