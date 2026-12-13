@@ -1,7 +1,7 @@
 {
   "appTitle": "开口20分",
   "accent": "General American (美式英语)",
-  "version": "3.6.0-all-human",
+  "version": "3.6.1-all-human",
   "audioAttribution": "全部 48 个美式音标单音均为真人录音（牛津录音室单音与 Wikimedia 美式真人单音及精切音素）；全部 295 个单词均为 Wikimedia Commons / Wiktionary / VOA 真人录音；7 关长句新闻全部采用 VOA Learning English 公版真实美音新闻主播录音。",
   "phonemeGroups": [
     {
@@ -784,7 +784,7 @@
       "group": "other_consonant",
       "tag": "舌侧音",
       "visualHook": "一根竖直小棍，舌尖直直顶住上门牙后上方。",
-      "mouthTip": "舌尖顶住上齿龈，气流从舌头两侧溜出，词尾别漏掉顶舌。",
+      "mouthTip": "词首舌尖轻顶上齿龈迅速弹开，发出清晰“乐”音，如 light；在词尾时舌尖仍要顶住上齿龈，带出浑厚尾音。",
       "exampleWord": "light",
       "exampleIpa": "/laɪt/",
       "exampleMeaning": "光",
@@ -793,7 +793,7 @@
         1
       ],
       "audio": "audio/words/light.m4a",
-      "ipaAudio": "audio/ipa/l.mp3"
+      "ipaAudio": "audio/ipa/l.m4a"
     },
     {
       "id": "r",
@@ -4406,14 +4406,14 @@
           "type": "audio_to_symbol",
           "phonemeId": "l",
           "prompt": "听这个音标的单独读音，它对应哪个音标符号？",
-          "audio": "audio/ipa/l.mp3",
+          "audio": "audio/ipa/l.m4a",
           "focusHint": "仔细听单独发出的纯音标声音",
           "options": [
             {
               "key": "l",
               "label": "/l/",
               "sub": "舌尖顶上齿龈",
-              "audio": "audio/ipa/l.mp3"
+              "audio": "audio/ipa/l.m4a"
             },
             {
               "key": "r",
@@ -4461,7 +4461,7 @@
               "key": "l",
               "label": "/l/",
               "sub": "collect 收集",
-              "audio": "audio/ipa/l.mp3"
+              "audio": "audio/ipa/l.m4a"
             },
             {
               "key": "r",
@@ -4724,7 +4724,7 @@
           "word": "light",
           "ipa": "/laɪt/",
           "meaning": "光 / 轻的",
-          "ipaAudio": "audio/ipa/l.mp3",
+          "ipaAudio": "audio/ipa/l.m4a",
           "wordAudio": "audio/words/light.m4a",
           "confusedWith": [
             "right",

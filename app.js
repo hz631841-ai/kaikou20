@@ -2477,7 +2477,7 @@ async function setupOffline() {
   }
   const workerApi = navigator.serviceWorker;
   workerApi.addEventListener('message', event => {
-    if (event.data?.type === 'voice12-offline' && event.data.version === 10) offlineStatus(event.data);
+    if (event.data?.type === 'voice12-offline' && event.data.version === 11) offlineStatus(event.data);
   });
   let registration;
   const askStatus = () => (registration?.installing || workerApi.controller || registration?.active)
