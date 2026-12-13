@@ -2,7 +2,7 @@
 
 const scope = self.registration.scope;
 const prefix = 'voice12:' + scope + ':';
-const cacheName = prefix + '9';
+const cacheName = prefix + '10';
 const lessonPath = './data/lesson_data.json';
 const corePaths = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest', lessonPath,
@@ -13,7 +13,7 @@ let status = { phase: 'idle' };
 let saving;
 
 function reply(client) {
-  client?.postMessage({ type: 'voice12-offline', version: 9, ...status });
+  client?.postMessage({ type: 'voice12-offline', version: 10, ...status });
 }
 
 const audioMime = path => /\.m4a$/i.test(path) ? 'audio/mp4' : 'audio/mpeg';

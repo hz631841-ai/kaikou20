@@ -17,6 +17,8 @@ const renderedSentences = new Map();
 let activeSource = '', activeRate = 1, noticeTimer, playingAttempt = 0;
 let recording = null, recordingUrl = '', recordingName = '', recordingError = '', recordingTimer, recordingStopTimer, recordingRequest = 0, recordingElapsed = 0;
 let requestingMic = false, finishingRecording = false;
+const isIOS = /iP(ad|hone|od)/.test(navigator.userAgent || '') ||
+  (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
 let result, drill, grammarPractice, sgReview, selectedDay;
 let sgQuizState = {};
 let recognition = null, recognitionMessage = '', recordingSeconds = 0, recordingStopped = 0, micPermission = false;
@@ -1131,7 +1133,8 @@ function refreshMic() {
   }
   document.querySelector('#speech-status').textContent = recognition?.stopping ?
     '✓ 已点击停止，正在整理识别结果…' :
-    recognition ? '正在收音，读完请再点一次按钮停止。' : recognitionMessage;
+    recognition ? (recognition.current ? '正在收音：' + recognition.current + '（读完点按钮停止）' : '正在收音，读完请再点一次按钮停止。') :
+    recognitionMessage;
   area.innerHTML = recordControls(target);
   const holder = document.querySelector('#self-check');
   const message = phoneme ? '我已对照读准' : '我听着示范对照改读了一遍 · 自评 75 分';
@@ -1163,8 +1166,8 @@ function recordControls({ item, audio: source, phoneme }) {
   if (recording) return btn('<span class="rec-dot"></span>点击停止录音 · <span id="record-time">' + recordingElapsed + ' 秒</span>',
     'stop-record', 'btn recording listen');
   if (recordingUrl) return `
-    <p class="hint">✓ 已停止录音 · ${phoneme ? '共 ' + recordingSeconds.toFixed(1) + ' 秒，点下面对照听听看' :
-      '你的录音 ' + recordingSeconds.toFixed(1) + ' 秒 · 示范 ' + (item.referenceSpeechMs / 1000).toFixed(1) + ' 秒'}</p>
+    <p class="hint">✓ 已停止录音 · ${phoneme ? '共 ' + recordingSeconds.toFixed(1) + ' 秒，听完回放就能点下方继续' :
+      '你的录音 ' + recordingSeconds.toFixed(1) + ' 秒 · 示范 ' + (item.referenceSpeechMs / 1000).toFixed(1) + ' 秒 · 听完即可点下方继续'}</p>
     <div class="actions two">${listen('听原声', source)}${listen('听我的', recordingUrl)}</div>
     <div class="actions two">${btn('重录', 'record', 'btn outline', disabled(micPermission))}
       <a class="btn outline" href="${escape(recordingUrl)}" download="${escape(recordingName)}">下载本次录音</a></div>`;
@@ -1198,7 +1201,7 @@ function stopRecognition() {
     return;
   }
   clearTimeout(attempt.stopTimer);
-  attempt.stopTimer = setTimeout(() => attempt.finish(), 1800);
+  attempt.stopTimer = setTimeout(() => attempt.finish(), 4000);
   try {
     attempt.engine.stop();
   } catch {
@@ -1233,9 +1236,9 @@ function startRecognition() {
       recognitionMessage = manualStop ? '✓ 已停止收音，结果已更新。' : '已结束收音，结果已更新。';
       save();
     } else if (fatalError === 'not-allowed' || fatalError === 'service-not-allowed') {
-      recognitionMessage = '麦克风或语音识别未开启。可以用下面的录音对照，或直接勾选完成。';
+      recognitionMessage = '麦克风或语音识别未开启。直接用下面的「录音对照」一样可以完成本关。';
     } else if (manualStop) {
-      recognitionMessage = '✓ 已停止收音，这次没识别到英文。可以再读一次，或用下面录音对照。';
+      recognitionMessage = '✓ 已停止收音，这次未返回文字。可直接点下方「录音对照」录完回听过关。';
     } else {
       recognitionMessage = recognitionFallback;
     }
@@ -1250,7 +1253,7 @@ function startRecognition() {
     recognitionMessage = '';
     engine.lang = 'en-US';
     engine.interimResults = true;
-    engine.continuous = true;
+    engine.continuous = !isIOS;
     engine.onresult = event => {
       if (attempt !== recognition) return;
       const parts = [];
@@ -1259,6 +1262,10 @@ function startRecognition() {
         if (chunk) parts.push(chunk);
       }
       attempt.current = parts.join(' ').trim().slice(0, 512);
+      if (!attempt.stopping && attempt.current) {
+        const statusEl = document.querySelector('#speech-status');
+        if (statusEl) statusEl.textContent = '正在收音：' + attempt.current + '（读完点按钮停止）';
+      }
     };
     engine.onerror = event => {
       if (attempt !== recognition) return;
@@ -1273,7 +1280,7 @@ function startRecognition() {
         attempt.committed.push(attempt.current);
         attempt.current = '';
       }
-      if (attempt.stopping || attempt.fatalError || attempt.restarts >= 20 || attempt.seconds >= 180) {
+      if (isIOS || attempt.stopping || attempt.fatalError || attempt.restarts >= 20 || attempt.seconds >= 180) {
         finish();
         return;
       }
@@ -1363,14 +1370,10 @@ async function startRecording() {
     }
     const chunks = [];
     const started = performance.now();
-    recorder.addEventListener('dataavailable', event => { if (event.data.size) chunks.push(event.data); });
-    recorder.addEventListener('error', () => {
-      if (request !== recordingRequest) return;
-      leaveRecording();
-      recordingError = '这次没录下来。可以再录一次，也可以跟着示范改读。';
-      refreshMic();
-    });
-    recorder.addEventListener('stop', () => {
+    let finalized = false;
+    const finalizeRecording = (timedOut = false) => {
+      if (finalized) return;
+      finalized = true;
       stopTracks(stream);
       if (request !== recordingRequest) return;
       clearInterval(recordingTimer);
@@ -1387,12 +1390,31 @@ async function startRecording() {
         const extension = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
         recordingName = '开口20分-跟读-' + dateKey() + '.' + extension;
         recordingError = '';
+        const currentTarget = speakingTarget();
+        if (currentTarget) {
+          const entry = currentTarget.entries[currentTarget.item.id] ||= {};
+          if (!voicePassed(currentTarget)) {
+            entry.selfCheck = true;
+            save();
+          }
+        }
       } else {
-        recordingError = '这次没录到声音。可以再试一次，也可以跟着示范改读。';
+        recordingError = timedOut ?
+          '✓ 已停止录音，但浏览器没返回音频文件。可以直接勾选下方完成或重录一次。' :
+          '这次没录到声音。可以再试一次，也可以跟着示范改读。';
       }
       refreshMic();
       document.querySelector('#record-area button')?.focus({ preventScroll: true });
+    };
+    recorder._finalize = finalizeRecording;
+    recorder.addEventListener('dataavailable', event => { if (event.data.size) chunks.push(event.data); });
+    recorder.addEventListener('error', () => {
+      if (request !== recordingRequest) return;
+      leaveRecording();
+      recordingError = '这次没录下来。可以再录一次，也可以跟着示范改读。';
+      refreshMic();
     });
+    recorder.addEventListener('stop', () => finalizeRecording(false));
     recorder.start();
     recording = recorder;
     recordingStopped = 0;
@@ -1433,18 +1455,26 @@ function stopRecording() {
   finishingRecording = true;
   refreshMic();
   clearTimeout(recordingStopTimer);
+  // iOS Safari 必须等 MediaRecorder 发出 stop 事件后再停音轨，提前 stopTracks 会导致音频封存中断无回放
   recordingStopTimer = setTimeout(() => {
-    if (!finishingRecording || recording !== active) return;
-    recording = null;
-    finishingRecording = false;
-    recordingElapsed = 0;
-    recordingError = '✓ 已停止录音，但浏览器没返回音频文件。可以再试一次。';
-    refreshMic();
-  }, 2000);
+    if (active._finalize) active._finalize(true);
+    else {
+      stopTracks(active.stream);
+      recording = null;
+      finishingRecording = false;
+      recordingElapsed = 0;
+      refreshMic();
+    }
+  }, 3500);
+  if (active.state === 'inactive') {
+    if (active._finalize) active._finalize(false);
+    return;
+  }
   try {
-    if (active.state !== 'inactive') active.stop();
-  } catch { /* Fall through to stop timer if recorder already closed. */ }
-  stopTracks(active.stream);
+    active.stop();
+  } catch {
+    if (active._finalize) active._finalize(true);
+  }
 }
 
 window.addEventListener('pagehide', () => {
@@ -2447,7 +2477,7 @@ async function setupOffline() {
   }
   const workerApi = navigator.serviceWorker;
   workerApi.addEventListener('message', event => {
-    if (event.data?.type === 'voice12-offline' && event.data.version === 9) offlineStatus(event.data);
+    if (event.data?.type === 'voice12-offline' && event.data.version === 10) offlineStatus(event.data);
   });
   let registration;
   const askStatus = () => (registration?.installing || workerApi.controller || registration?.active)

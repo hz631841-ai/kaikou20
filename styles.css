@@ -13,7 +13,7 @@
   --border: rgba(30, 27, 24, 0.09);
   --sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
   --serif: "New York", "Iowan Old Style", Georgia, serif;
-  --ipa: "Lucida Grande", "Arial Unicode MS", "PingFang SC", sans-serif;
+  --ipa: -apple-system, BlinkMacSystemFont, "Lucida Grande", "Arial Unicode MS", "PingFang SC", sans-serif;
   --nav: 72px;
 }
 
@@ -28,7 +28,7 @@ body {
   background: radial-gradient(ellipse at 50% 0, #fffbf4, transparent 65%), var(--bg);
 }
 button, input, textarea { font: inherit; }
-button, summary, a { -webkit-tap-highlight-color: transparent; }
+button, summary, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
 button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible {

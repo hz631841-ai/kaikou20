@@ -1,8 +1,8 @@
 {
   "appTitle": "开口20分",
   "accent": "General American (美式英语)",
-  "version": "3.5.0-all-human",
-  "audioAttribution": "44 个核心音标单音采用牛津专业真人孤立录音与 Wikimedia 真人美音；全部 116 个单词采用 Wikimedia Commons / Wiktionary 母语者真人录音；7 关长句新闻全部采用 VOA Learning English 公版真实美音新闻主播录音。仅 4 个国内组合音标 /tr/ /dr/ /ts/ /dz/ 保留组合短音。",
+  "version": "3.6.0-all-human",
+  "audioAttribution": "全部 48 个美式音标单音均为真人录音（牛津录音室单音与 Wikimedia 美式真人单音及精切音素）；全部 295 个单词均为 Wikimedia Commons / Wiktionary / VOA 真人录音；7 关长句新闻全部采用 VOA Learning English 公版真实美音新闻主播录音。",
   "phonemeGroups": [
     {
       "id": "monophthong",
@@ -198,7 +198,7 @@
         3
       ],
       "audio": "audio/words/bird.m4a",
-      "ipaAudio": "audio/ipa/er_stressed.mp3"
+      "ipaAudio": "audio/ipa/er_stressed.m4a"
     },
     {
       "id": "er_unstressed",
@@ -215,7 +215,7 @@
         7
       ],
       "audio": "audio/words/teacher.m4a",
-      "ipaAudio": "audio/ipa/er_unstressed.mp3"
+      "ipaAudio": "audio/ipa/er_unstressed.m4a"
     },
     {
       "id": "schwa",
@@ -300,7 +300,7 @@
         2
       ],
       "audio": "audio/words/go.m4a",
-      "ipaAudio": "audio/ipa/ou.mp3"
+      "ipaAudio": "audio/ipa/ou.m4a"
     },
     {
       "id": "au",
@@ -368,7 +368,7 @@
         4
       ],
       "audio": "audio/words/tour.m4a",
-      "ipaAudio": "audio/ipa/ur.mp3"
+      "ipaAudio": "audio/ipa/ur.m4a"
     },
     {
       "id": "p",
@@ -657,7 +657,7 @@
         2
       ],
       "audio": "audio/words/tree.m4a",
-      "ipaAudio": "audio/ipa/tr.mp3"
+      "ipaAudio": "audio/ipa/tr.m4a"
     },
     {
       "id": "dr",
@@ -674,7 +674,7 @@
         2
       ],
       "audio": "audio/words/drive.m4a",
-      "ipaAudio": "audio/ipa/dr.mp3"
+      "ipaAudio": "audio/ipa/dr.m4a"
     },
     {
       "id": "ts",
@@ -691,7 +691,7 @@
         4
       ],
       "audio": "audio/words/cats.m4a",
-      "ipaAudio": "audio/ipa/ts.mp3"
+      "ipaAudio": "audio/ipa/ts.m4a"
     },
     {
       "id": "dz",
@@ -708,7 +708,7 @@
         4
       ],
       "audio": "audio/words/beds.m4a",
-      "ipaAudio": "audio/ipa/dz.mp3"
+      "ipaAudio": "audio/ipa/dz.m4a"
     },
     {
       "id": "h",
@@ -4630,8 +4630,8 @@
             },
             {
               "phonemeId": "l",
-              "start": 3,
-              "end": 4
+              "start": 2,
+              "end": 3
             }
           ]
         }
